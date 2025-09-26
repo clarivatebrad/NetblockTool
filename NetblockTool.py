@@ -991,25 +991,16 @@ def get_arin_objects(target_name):
     """
     return_list = []
     blacklist = ['.html']
-    data = 'flushCache=true&queryinput='+process_url_encode(target_name)+'&whoisSubmitButton=+'
-    headers = {'Host'          :   'whois.arin.net',
-               'User-Agent'    :   'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:61.0) Gecko/20100101 Firefox/61.0',
-               'Accept'        :   'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-               'Accept-Language':  'en-US,en;q=0.5',
-               'Accept-Encoding':  'gzip, deflate',
-               'Referer'       :   'https://whois.arin.net/ui/query.do',
-               'Content-Type'  :   'application/x-www-form-urlencoded',
-               'Content-Length':   str(len(data)),
-               'Connection'    :   'close'}
-    req = requests.post('https://whois.arin.net/ui/query.do', data=data, headers=headers)
-    response = str(req.text.encode('utf-8'))
-    urls = re.findall(r'[-a-zA-Z0-9@:%._\+~#=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%_\+.~#?&//=]*)', response)
-    for url in urls:
-        if 'rest' in url:
-            for ext in blacklist:
-                if url.endswith(ext):
-                    url = url.replace(ext, '')
-            return_list.append('http://whois.arin.net'+url)
+    for obj_type in ['pocs','nets','asns','orgs','customers']:
+        req = requests.get('https://whois.arin.net/rest/{1};q={0}'.format(target_name, obj_type))
+        response = str(req.text.encode('utf-8'))
+        urls = re.findall(r'[-a-zA-Z0-9@:%._\+~#=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%_\+.~#?&//=]*)', response)
+        for url in urls:
+            if 'rest' in url:
+                for ext in blacklist:
+                    if url.endswith(ext):
+                        url = url.replace(ext, '')
+                return_list.append('http://whois.arin.net'+url)
     return sorted(return_list)
 
 
